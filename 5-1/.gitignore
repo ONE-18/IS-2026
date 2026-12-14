@@ -1,0 +1,13 @@
+/private/
+/downloads/
+/media/
+/html/video5/*
+!/html/video5/*.html
+/wowza/content/*
+!/wowza/content/*.smil
+!/wowza/content/*.stream
+!/wowza/content/.vacio
+/wowza/conf/*
+/wowza/applications/*
+/evidencias/*.log
+__pycache__/

@@ -1,0 +1,62 @@
+name: iss-5-1
+services:
+  nginx:
+    image: nginx:1.28.0-alpine
+    ports: ["${BIND_IP:-0.0.0.0}:${HTTP_PORT:-80}:80"]
+    volumes: ["./html:/usr/share/nginx/html:ro"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  wowza:
+    image: wowzamedia/wowza-streaming-engine-linux:4.8.17
+    entrypoint: /sbin/entrypoint.sh
+    env_file: ./private/wowza.env
+    ports:
+      - "${BIND_IP:-0.0.0.0}:1935:1935"
+      - "${ADMIN_BIND_IP:-127.0.0.1}:8086:8086"
+      - "${ADMIN_BIND_IP:-127.0.0.1}:8087:8087"
+      - "${ADMIN_BIND_IP:-127.0.0.1}:8088:8088"
+      - "${BIND_IP:-0.0.0.0}:5004-5008:5004-5008/udp"
+    volumes:
+      - ./wowza/applications:/usr/local/WowzaStreamingEngine/applications
+      - ./wowza/conf:/usr/local/WowzaStreamingEngine/conf
+      - ./wowza/content:/usr/local/WowzaStreamingEngine/content
+    restart: unless-stopped
+  seed:
+    image: wowzamedia/wowza-streaming-engine-linux:4.8.17
+    profiles: [tools]
+    entrypoint: /bin/sh
+    command: [/scripts/seed.sh]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./wowza:/seed
+  tools:
+    build: ./tools
+    image: iss-5-1-tools:local
+    profiles: [tools]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    volumes: [".:/work"]
+    entrypoint: [python]
+    command: [scripts/prepare.py]
+  tests:
+    image: iss-5-1-tools:local
+    profiles: [tools]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    environment:
+      BASE_URL: http://nginx
+    volumes: [".:/work:ro"]
+    entrypoint: [python]
+    command: [tests/test_http.py]
+  emisor:
+    image: iss-5-1-tools:local
+    profiles: [live]
+    entrypoint: [ffmpeg]
+    command: ["-hide_banner", "-loglevel", "warning", "-re", "-stream_loop", "-1", "-i", "/media/tv.mp4", "-map", "0:v:0", "-map", "0:a:0", "-c:v", "libx264", "-preset", "veryfast", "-b:v", "1000k", "-maxrate", "1000k", "-bufsize", "2000k", "-vf", "scale=640:-2", "-g", "50", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "rtp_mpegts", "rtp://wowza:5004?pkt_size=1316"]
+    volumes: ["./media:/media:ro"]
+    depends_on: [wowza]
+    restart: unless-stopped

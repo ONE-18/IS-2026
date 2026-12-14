@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<smil>
+  <head />
+  <body>
+    <switch>
+      <video src="mp4:conejo_1100.mp4" system-bitrate="1125523" width="640" height="360" />
+      <video src="mp4:conejo_300.mp4" system-bitrate="302623" width="212" height="120" />
+      <video src="mp4:conejo_450.mp4" system-bitrate="476257" width="320" height="180" />
+      <video src="mp4:conejo_750.mp4" system-bitrate="776078" width="476" height="268" />
+    </switch>
+  </body>
+</smil>
