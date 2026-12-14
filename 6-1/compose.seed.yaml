@@ -1,0 +1,7 @@
+name: iss-6-1
+services:
+  seed:
+    image: unclev/prosody-docker-extended:0.10
+    entrypoint: /bin/sh
+    command: ["-c", "test -f /dest/prosody/prosody.cfg.lua || cp -a /etc/prosody /dest/"]
+    volumes: ["./prosody/etc:/dest"]

@@ -1,0 +1,7 @@
+/private/
+/prosody/data/
+/prosody/etc/prosody/certs/*.key
+/prosody/etc/prosody/certs/localhost.*
+/prosody/bot/.venv/
+**/__pycache__/
+*.log

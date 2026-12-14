@@ -1,0 +1,40 @@
+name: iss-6-1
+services:
+  prosody:
+    image: unclev/prosody-docker-extended:0.10
+    hostname: ingserv00
+    ports: ["5222:5222"]
+    volumes:
+      - ./prosody/etc/prosody:/etc/prosody
+      - ./prosody/data:/var/lib/prosody
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: [ingserv00]
+  bot:
+    build: ./prosody/bot
+    image: iss-6-1-bot:local
+    env_file: ./private/accounts.env
+    environment:
+      JIDBOT: bot@ingserv00
+      SERVIDOR: ingserv00
+      CERTIFICADO: /certs/ingserv00.crt
+      PYTHONUNBUFFERED: "1"
+    volumes: ["./prosody/etc/prosody/certs:/certs:ro"]
+    depends_on: [prosody]
+    restart: unless-stopped
+  tools:
+    image: iss-6-1-bot:local
+    profiles: [tools]
+    env_file: ./private/accounts.env
+    environment:
+      SERVIDOR: ingserv00
+      CERTIFICADO: /certs/ingserv00.crt
+    volumes:
+      - ./prosody/etc/prosody/certs:/certs:ro
+      - .:/work
+    working_dir: /work
+    entrypoint: ["/app/.venv/bin/python"]
+    command: ["prosody/bot/comprobar.py"]
+networks:
+  default: {}
